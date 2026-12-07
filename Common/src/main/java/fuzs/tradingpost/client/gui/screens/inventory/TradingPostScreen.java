@@ -55,10 +55,37 @@ public class TradingPostScreen extends MerchantScreen {
     protected void init() {
         super.init();
         this.tradeOfferButtons = this.getTradeOfferButtons(this.renderables);
+
+        // --- Filter Buttons Setup ---
+        this.filterButtonB = new Button(this.font, this.leftPos, this.topPos + 6, 20, 20, Component.translatable("coin.filter.buy")) {
+            @Override
+            public boolean mouseClicked(double mouseX, double mouseY, int button) {
+                if (this.isVisible() && button == InputConstants.MOUSE_BUTTON_LEFT) {
+                    TradingPostScreen.this.filterByCoinInput();
+                    return true;
+                }
+                return super.mouseClicked(mouseX, mouseY, button);
+            }
+        };
+        this.filterButtonB.setTooltip(Component.translatable("coin.filter.buy"));
+        this.addWidget(this.filterButtonB);
+
+        this.filterButtonS = new Button(this.font, this.leftPos + 22, this.topPos + 6, 20, 20, Component.translatable("coin.filter.sell")) {
+            @Override
+            public boolean mouseClicked(double mouseX, double mouseY, int button) {
+                if (this.isVisible() && button == InputConstants.MOUSE_BUTTON_LEFT) {
+                    TradingPostScreen.this.filterByCoinOutput();
+                    return true;
+                }
+                return super.mouseClicked(mouseX, mouseY, button);
+            }
+        };
+        this.filterButtonS.setTooltip(Component.translatable("coin.filter.sell"));
+        this.addWidget(this.filterButtonS);
+        // ----------------------------
+
         for (Button tradeOfferButton : this.tradeOfferButtons) {
-
             ((ButtonAccessor) tradeOfferButton).tradingpost$setOnPress(button -> {
-
                 MerchantScreenAccessor accessor = (MerchantScreenAccessor) this;
                 final int shopItem = ((TradeOfferButtonAccessor) button).tradingpost$getIndex() + accessor.tradingpost$getScrollOff();
                 MerchantOffers offers = this.getMenu().getOffers();
@@ -71,7 +98,8 @@ public class TradingPostScreen extends MerchantScreen {
             });
         }
 
-        this.searchBox = new EditBox(this.font, this.leftPos + 13, this.topPos + 6, 80, 9, Component.translatable("itemGroup.search")) {
+        // Shift search box position by 44 pixels (20px + 22px + 2px spacing)
+        this.searchBox = new EditBox(this.font, this.leftPos + 44, this.topPos + 6, 80, 9, Component.translatable("itemGroup.search")) {
             @Override
             public boolean mouseClicked(double mouseX, double mouseY, int button) {
                 // left click clears text
@@ -109,14 +137,19 @@ public class TradingPostScreen extends MerchantScreen {
 
     @Override
     protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY) {
-        Component title = this.getMenu().getTraders().getDisplayName();
-        if (title != null) {
+        Component title = this.title;
+        var trader = this.getMenu().getTraders();
+        if (trader != null) {
+            Component nameAndOccupation = trader.getDisplayName();
+            if (trader.getOccupation() != null) {
+                nameAndOccupation = nameAndOccupation.copy().append(" - ").append(trader.getOccupation());
+            }
+            title = nameAndOccupation;
+            
             int traderLevel = this.menu.getTraderLevel();
             if (traderLevel > 0 && traderLevel <= 5 && this.menu.showProgressBar()) {
                 title = title.copy().append(" - ").append(Component.translatable("merchant.level." + traderLevel));
             }
-        } else {
-            title = this.title;
         }
         guiGraphics.drawString(this.font, title, (49 + this.imageWidth / 2 - this.font.width(title) / 2), 6, 0x404040, false);
         guiGraphics.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0x404040, false);
@@ -292,6 +325,11 @@ public class TradingPostScreen extends MerchantScreen {
     }
 
     private void renderSearchBox(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY) {
+        // Draw filter buttons
+        this.filterButtonB.render(guiGraphics, this.leftPos, this.topPos + 6, 20, 20, partialTicks);
+        this.filterButtonS.render(guiGraphics, this.leftPos + 22, this.topPos + 6, 20, 20, partialTicks);
+
+        // Draw search box
         int i = (this.width - this.imageWidth) / 2;
         int j = (this.height - this.imageHeight) / 2;
         guiGraphics.blit(CREATIVE_INVENTORY_LOCATION, i + 11, j + 4, 0, 80.0F, 4.0F, 90, 12, 256, 256);
